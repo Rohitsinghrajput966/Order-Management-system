@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .order-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            overflow: hidden;
+        }
+        .order-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+        }
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.75rem;
+        }
+        .pending { background-color: #fbbf24; color: #92400e; }
+        .processing { background-color: #3b82f6; color: white; }
+        .shipped { background-color: #10b981; color: white; }
+        .delivered { background-color: #8b5cf6; color: white; }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+        }
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            animation: modalFadeIn 0.3s ease;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .button {
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        .button:hover {
+            transform: scale(1.05);
+        }
+        .stat-card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+    <div class="container">
+        <h1 class="text-5xl font-extrabold text-center text-white mb-10">Order Management System</h1>
+        
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="stat-card fade-in">
+                <h3 class="text-xl font-semibold">Total Orders</h3>
+                <p class="text-3xl font-bold text-indigo-600" id="totalOrders">0</p>
+            </div>
+            <div class="stat-card fade-in">
+                <h3 class="text-xl font-semibold">Pending Orders</h3>
+                <p class="text-3xl font-bold text-yellow-600" id="pendingOrders">0</p>
+            </div>
+            <div class="stat-card fade-in">
+                <h3 class="text-xl font-semibold">Total Revenue</h3>
+                <p class="text-3xl font-bold text-green-600" id="totalRevenue">$0.00</p>
+            </div>
+            <div class="stat-card fade-in">
+                <h3 class="text-xl font-semibold">Shipped Today</h3>
+                <p class="text-3xl font-bold text-blue-600" id="shippedToday">0</p>
+            </div>
+        </div>
+        
+        <div class="bg-white bg-opacity-95 rounded-xl p-6 mb-8">
+            <h2 class="text-2xl font-bold mb-4">Add New Order</h2>
+            <form id="addOrderForm" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Customer Name</label>
+                    <input type="text" id="customerName" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Order Items</label>
+                    <input type="text" id="orderItems" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="e.g., Laptop, Mouse" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Quantity</label>
+                    <input type="number" id="quantity" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" min="1" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Total Price ($)</label>
+                    <input type="number" id="totalPrice" step="0.01" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Order Date</label>
+                    <input type="date" id="orderDate" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Status</label>
+                    <select id="orderStatus" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
+                        <option value="Pending">Pending</option>
+                        <option value="Processing">Processing</option>
+                        <option value="Shipped">Shipped</option>
+                        <option value="Delivered">Delivered</option>
+                    </select>
+                </div>
+                <div class="md:col-span-3">
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg button">Add Order</button>
+                </div>
+            </form>
+        </div>
+        
+        <div class="flex flex-col md:flex-row justify-between items-center mb-6">
+            <div class="flex space-x-4 mb-4 md:mb-0">
+                <input type="text" id="searchInput" placeholder="Search orders..." class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 w-64">
+                <select id="statusFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                    <option value="">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Processing">Processing</option>
+                    <option value="Shipped">Shipped</option>
+                    <option value="Delivered">Delivered</option>
+                </select>
+            </div>
+            <button id="clearFilters" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg button">Clear Filters</button>
+        </div>
+        
+        <div id="ordersList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Orders will be rendered here -->
+        </div>
+        
+        <div id="emptyMessage" class="text-center text-white mt-10 hidden">
+            <h3 class="text-2xl">No orders found. Add your first order above!</h3>
+        </div>
+    </div>
+    
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="text-right block cursor-pointer text-2xl" onclick="closeModal()">&times;</span>
+            <h2 class="text-2xl font-bold mb-6">Edit Order</h2>
+            <form id="editOrderForm" class="grid grid-cols-1 gap-4">
+                <input type="hidden" id="editOrderId">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Customer Name</label>
+                    <input type="text" id="editCustomerName" class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Order Items</label>
+                    <input type="text" id="editOrderItems" class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Quantity</label>
+                    <input type="number" id="editQuantity" class="w-full px-3 py-2 border border-gray-300 rounded-lg" min="1" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Total Price ($)</label>
+                    <input type="number" id="editTotalPrice" step="0.01" class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Order Date</label>
+                    <input type="date" id="editOrderDate" class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Status</label>
+                    <select id="editOrderStatus" class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                        <option value="Pending">Pending</option>
+                        <option value="Processing">Processing</option>
+                        <option value="Shipped">Shipped</option>
+                        <option value="Delivered">Delivered</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg button">Update Order</button>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        // Load orders from localStorage
+        let orders = JSON.parse(localStorage.getItem('orders')) || [];
+        let editingOrderIndex = -1;
+        
+        // Function to render orders
+        function renderOrders(filteredOrders = orders) {
+            const ordersList = document.getElementById('ordersList');
+            const emptyMessage = document.getElementById('emptyMessage');
+            
+            if (filteredOrders.length === 0) {
+                ordersList.innerHTML = '';
+                emptyMessage.classList.remove('hidden');
+                return;
+            } else {
+                emptyMessage.classList.add('hidden');
+            }
+            
+            ordersList.innerHTML = '';
+            filteredOrders.forEach((order, index) => {
+                const orderCard = document.createElement('div');
+                orderCard.className = 'order-card fade-in';
+                
+                // Generate image based on status
+                let imageSrc = '';
+                let altText = '';
+                if (order.status === 'Pending') {
+                    imageSrc = 'https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/c06efbea-8788-4bea-8d37-4551a0c371d3.png';
+                    altText = 'Clock icon representing a pending order waiting for processing';
+                } else if (order.status === 'Processing') {
+                    imageSrc = 'https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/184e0b37-9bba-4e0a-a406-45f7b4d97599.png';
+                    altText = 'Conveyor belt or gears showing an order being processed and prepared for shipment';
+                } else if (order.status === 'Shipped') {
+                    imageSrc = 'https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/20498c55-97d8-4b08-92e1-377198fcd1c7.png';
+                    altText = 'Delivery truck and package representing a shipped order on its way to customer';
+                } else {
+                    imageSrc = 'https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/e6d3ac81-39e9-4555-90ce-328349ab1ef9.png';
+                    altText = 'Check mark and door showing a successfully delivered package at the doorstep';
+                }
+                
+                orderCard.innerHTML = `
+                    <img src="${imageSrc}" alt="${altText}" class="w-full h-48 object-cover">
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2">${order.customerName}</h3>
+                        <p class="text-sm text-gray-600 mb-1">Items: ${order.items}</p>
+                        <p class="text-sm text-gray-600 mb-1">Quantity: ${order.quantity}</p>
+                        <p class="text-sm text-gray-600 mb-1">Date: ${order.date}</p>
+                        <p class="text-sm text-green-600 font-semibold mb-3">Total: $${order.totalPrice}</p>
+                        <span class="status-badge ${order.status.toLowerCase()}">${order.status}</span>
+                        <div class="flex space-x-2 mt-4">
+                            <button onclick="editOrder(${index})" class="bg-blue-500 hover:bg-blue-600 text-white py-1 px-3 rounded button">Edit</button>
+                            <button onclick="deleteOrder(${index})" class="bg-red-500 hover:bg-red-600 text-white py-1 px-3 rounded button">Delete</button>
+                        </div>
+                    </div>
+                `;
+                ordersList.appendChild(orderCard);
+            });
+            updateStats();
+        }
+        
+        // Function to update statistics
+        function updateStats() {
+            const totalOrders = document.getElementById('totalOrders');
+            const pendingOrders = document.getElementById('pendingOrders');
+            const totalRevenue = document.getElementById('totalRevenue');
+            const shippedToday = document.getElementById('shippedToday');
+            
+            totalOrders.textContent = orders.length;
+            pendingOrders.textContent = orders.filter(order => order.status === 'Pending').length;
+            totalRevenue.textContent = '$' + orders.reduce((sum, order) => sum + parseFloat(order.totalPrice), 0).toFixed(2);
+            
+            const today = new Date().toISOString().split('T')[0];
+            shippedToday.textContent = orders.filter(order => order.status === 'Shipped' && order.date === today).length;
+        }
+        
+        // Add new order
+        document.getElementById('addOrderForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newOrder = {
+                customerName: document.getElementById('customerName').value,
+                items: document.getElementById('orderItems').value,
+                quantity: parseInt(document.getElementById('quantity').value),
+                totalPrice: parseFloat(document.getElementById('totalPrice').value),
+                date: document.getElementById('orderDate').value,
+                status: document.getElementById('orderStatus').value
+            };
+            orders.push(newOrder);
+            localStorage.setItem('orders', JSON.stringify(orders));
+            renderOrders();
+            document.getElementById('addOrderForm').reset();
+        });
+        
+        // Edit order
+        function editOrder(index) {
+            editingOrderIndex = index;
+            const order = orders[index];
+            document.getElementById('editOrderId').value = index;
+            document.getElementById('editCustomerName').value = order.customerName;
+            document.getElementById('editOrderItems').value = order.items;
+            document.getElementById('editQuantity').value = order.quantity;
+            document.getElementById('editTotalPrice').value = order.totalPrice;
+            document.getElementById('editOrderDate').value = order.date;
+            document.getElementById('editOrderStatus').value = order.status;
+            document.getElementById('editModal').style.display = 'block';
+        }
+        
+        // Close modal
+        function closeModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+        
+        // Update order
+        document.getElementById('editOrderForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const index = editingOrderIndex;
+            orders[index] = {
+                customerName: document.getElementById('editCustomerName').value,
+                items: document.getElementById('editOrderItems').value,
+                quantity: parseInt(document.getElementById('editQuantity').value),
+                totalPrice: parseFloat(document.getElementById('editTotalPrice').value),
+                date: document.getElementById('editOrderDate').value,
+                status: document.getElementById('editOrderStatus').value
+            };
+            localStorage.setItem('orders', JSON.stringify(orders));
+            renderOrders();
+            closeModal();
+        });
+        
+        // Delete order
+        function deleteOrder(index) {
+            if (confirm('Are you sure you want to delete this order?')) {
+                orders.splice(index, 1);
+                localStorage.setItem('orders', JSON.stringify(orders));
+                renderOrders();
+            }
+        }
+        
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('input', filterOrders);
+        document.getElementById('statusFilter').addEventListener('change', filterOrders);
+        
+        function filterOrders() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            
+            const filteredOrders = orders.filter(order => {
+                const matchesSearch = order.customerName.toLowerCase().includes(searchTerm) ||
+                                   order.items.toLowerCase().includes(searchTerm);
+                const matchesStatus = statusFilter === '' || order.status === statusFilter;
+                return matchesSearch && matchesStatus;
+            });
+            
+            renderOrders(filteredOrders);
+        }
+        
+        // Clear filters
+        document.getElementById('clearFilters').addEventListener('click', () => {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('statusFilter').value = '';
+            renderOrders();
+        });
+        
+        // Initial render
+        renderOrders();
+    </script>
+</body>
+</html>
+</content>
+</create_file>
